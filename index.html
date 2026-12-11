@@ -147,7 +147,7 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
     .chip-btn {
       background: var(--surface);
@@ -166,7 +166,59 @@
       border-color: var(--blue);
     }
 
-    /* フレンドカード（コンパクト調整済み） */
+    /* 検索バー */
+    .search-wrap {
+      position: relative;
+      margin-bottom: 10px;
+    }
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.85rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 16px;
+      padding: 7px 36px 7px 32px;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--blue);
+    }
+    .search-input::placeholder {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    .search-clear {
+      position: absolute;
+      right: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      border: none;
+      border-radius: 999px;
+      width: 24px;
+      height: 24px;
+      font-size: 0.72rem;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .search-clear.visible {
+      display: flex;
+    }
+
+    /* フレンドカード（コンパクト版） */
     .friend-list { display: flex; flex-direction: column; gap: 7px; }
     .friend-card {
       background: var(--surface);
@@ -204,7 +256,7 @@
       text-overflow: ellipsis;
     }
 
-    /* ワンタップボタン（コンパクト版） */
+    /* ワンタップボタン */
     .tap-btn {
       flex-shrink: 0;
       min-width: 96px;
@@ -227,7 +279,7 @@
       box-shadow: none;
     }
 
-    /* 報酬までの進捗エリア（コンパクト版） */
+    /* 報酬までの進捗エリア */
     .progress-header {
       display: flex;
       justify-content: space-between;
@@ -427,6 +479,12 @@
     <button class="chip-btn" id="sortNear">引換券近い順</button>
   </div>
 
+  <div class="search-wrap">
+    <span class="search-icon" aria-hidden="true">🔍</span>
+    <input type="text" inputmode="search" enterkeyhint="search" id="searchInput" class="search-input" placeholder="フレンド名・メモで検索..." autocomplete="off" />
+    <button type="button" id="clearSearchBtn" class="search-clear" aria-label="検索をクリア">✕</button>
+  </div>
+
   <main class="friend-list" id="friendList"></main>
 
   <button class="fab-add" id="openAddModal">＋ フレンド追加</button>
@@ -493,6 +551,10 @@
     let state = loadState();
     let filterTodo = false;
     let sortNear = false;
+    let searchQuery = "";
+
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
 
     function getLocalToday() {
       const d = new Date();
@@ -555,6 +617,10 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+    }
+
+    function normalizeText(str) {
+      return String(str || "").normalize("NFKC").toLowerCase();
     }
 
     function showToast(msg) {
@@ -625,17 +691,28 @@
       if (filterTodo) {
         list = list.filter(f => f.lastDoneDate !== today);
       }
+      const trimmedQuery = searchQuery.trim();
+      if (trimmedQuery !== "") {
+        const q = normalizeText(trimmedQuery);
+        list = list.filter(f =>
+          normalizeText(f.name).includes(q) || normalizeText(f.memo).includes(q)
+        );
+      }
       if (sortNear) {
         list.sort((a, b) => getRemainingToOrb(a.step) - getRemainingToOrb(b.step));
       }
 
       const container = document.getElementById("friendList");
       if (list.length === 0) {
-        container.innerHTML = `<div class="empty">${
-          total === 0
-            ? `「${escapeHtml(acc.name)}」にフレンドがいません。<br>右下の「＋ フレンド追加」から登録できます。`
-            : `「${escapeHtml(acc.name)}」の今日の絆は全員完了です！`
-        }</div>`;
+        let emptyMsg = "";
+        if (total === 0) {
+          emptyMsg = `「${escapeHtml(acc.name)}」にフレンドがいません。<br>右下の「＋ フレンド追加」から登録できます。`;
+        } else if (trimmedQuery !== "") {
+          emptyMsg = `「${escapeHtml(trimmedQuery)}」に一致するフレンドが見つかりません。`;
+        } else {
+          emptyMsg = `「${escapeHtml(acc.name)}」の今日の絆は全員完了です！`;
+        }
+        container.innerHTML = `<div class="empty">${emptyMsg}</div>`;
         return;
       }
 
@@ -676,6 +753,19 @@
         `;
       }).join("");
     }
+
+    searchInput.addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle("visible", searchQuery.length > 0);
+      render();
+    });
+
+    clearSearchBtn.addEventListener("click", () => {
+      searchQuery = "";
+      searchInput.value = "";
+      clearSearchBtn.classList.remove("visible");
+      render();
+    });
 
     document.getElementById("accountBar").addEventListener("click", (e) => {
       const btn = e.target.closest("button");
