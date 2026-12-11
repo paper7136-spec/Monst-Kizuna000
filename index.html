@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>モンスト 絆メーター管理</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #162033;
+      --surface-done: #112922;
+      --border: #2a3952;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --gold: #fbbf24;
+      --blue: #3b82f6;
+      --danger: #ef4444;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 12px 12px calc(88px + env(safe-area-inset-bottom));
+      max-width: 540px;
+      margin: 0 auto;
+    }
+    button {
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    /* ヘッダー */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    h1 { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.02em; }
+    .date-badge {
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: var(--surface);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    /* アカウント切り替えバー */
+    .account-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .account-bar::-webkit-scrollbar { display: none; }
+    .acc-tab {
+      flex-shrink: 0;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 38px;
+    }
+    .acc-tab.active {
+      background: var(--blue);
+      color: #fff;
+      border-color: #60a5fa;
+    }
+    .acc-badge {
+      font-size: 0.72rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .acc-badge.done {
+      background: rgba(16, 185, 129, 0.28);
+      color: #6ee7b7;
+    }
+    .acc-icon-btn {
+      flex-shrink: 0;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px dashed var(--border);
+      padding: 8px 11px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      min-height: 38px;
+    }
+
+    /* サマリー（コンパクト＆見やすい2列） */
+    .summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .stat-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stat-val {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+    .stat-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .gold-text { color: var(--gold); }
+    .green-text { color: var(--green); }
+
+    /* フィルタ（均等3ボタン） */
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .chip-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 4px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .chip-btn.active {
+      background: #1d4ed8;
+      color: #fff;
+      border-color: var(--blue);
+    }
+
+    /* フレンドカード */
+    .friend-list { display: flex; flex-direction: column; gap: 10px; }
+    .friend-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 14px;
+      transition: background 0.18s, border-color 0.18s;
+    }
+    .friend-card.done {
+      background: var(--surface-done);
+      border-color: #10b98166;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .friend-info { min-width: 0; flex: 1; }
+    .friend-name {
+      font-size: 1.08rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .friend-memo {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 親指で押しやすいワンタップボタン */
+    .tap-btn {
+      flex-shrink: 0;
+      min-width: 110px;
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.08s;
+      background: var(--blue);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+    }
+    .tap-btn:active { transform: scale(0.95); }
+    .friend-card.done .tap-btn {
+      background: var(--green);
+      color: #052e16;
+      box-shadow: none;
+    }
+
+    /* 報酬までの進捗エリア */
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 6px;
+    }
+    .remain-highlight {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+    .step-count {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .bar-bg {
+      height: 11px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      gap: 3px;
+      padding: 2px;
+    }
+    .bar-seg {
+      flex: 1;
+      background: #2b3a55;
+      border-radius: 3px;
+    }
+    .bar-seg.filled { background: var(--green); }
+    .bar-seg.next-orb { background: var(--gold); opacity: 0.4; }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 9px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      gap: 8px;
+    }
+    .next-reward-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .edit-pill-btn {
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    /* 右下フローティング追加ボタン（親指圏内） */
+    .fab-add {
+      position: fixed;
+      right: 16px;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      background: var(--green);
+      color: #052e16;
+      font-weight: 800;
+      font-size: 0.95rem;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 20px;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+      cursor: pointer;
+      z-index: 40;
+    }
+    .fab-add:active { transform: scale(0.95); }
+
+    /* モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 18px;
+      width: 100%;
+      max-width: 400px;
+    }
+    .modal h2 { font-size: 1.08rem; margin-bottom: 14px; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; }
+    /* 16pxにしてiOSの入力時自動ズームを防止 */
+    .form-group input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 16px;
+    }
+    .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .btn-sec {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn-pri {
+      background: var(--green);
+      border: none;
+      color: #052e16;
+      font-weight: 800;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn-danger {
+      background: transparent;
+      border: 1px solid var(--danger);
+      color: var(--danger);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      margin-right: auto;
+    }
+
+    /* トースト通知（FABの上に表示） */
+    .toast {
+      position: fixed;
+      bottom: calc(80px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--gold);
+      color: #1e1b4b;
+      font-weight: 800;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 100;
+      max-width: calc(100vw - 32px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show { opacity: 1; }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 44px 12px;
+      font-size: 0.92rem;
+      line-height: 1.7;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>絆メーター管理</h1>
+    <div class="date-badge" id="todayLabel">----/--/--</div>
+  </header>
+
+  <nav class="account-bar" id="accountBar"></nav>
+
+  <section class="summary">
+    <div class="stat-box">
+      <div class="stat-label" id="todayProgressLabel">今日の達成</div>
+      <div class="stat-val green-text" id="todayProgress">0 / 0人</div>
+      <div class="stat-sub" id="todayRemainText">残り 0人</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">今月の引換券（上限40）</div>
+      <div class="stat-val gold-text" id="monthlyTickets">0枚</div>
+      <div class="stat-sub" id="monthlyOrbText">オーブ 0個分</div>
+    </div>
+  </section>
+
+  <div class="controls">
+    <button class="chip-btn active" id="filterAll">すべて</button>
+    <button class="chip-btn" id="filterTodo">今日まだ</button>
+    <button class="chip-btn" id="sortNear">引換券近い順</button>
+  </div>
+
+  <main class="friend-list" id="friendList"></main>
+
+  <button class="fab-add" id="openAddModal">＋ フレンド追加</button>
+
+  <!-- フレンド追加・編集モーダル -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2 id="modalTitle">フレンドを追加</h2>
+      <form id="friendForm">
+        <input type="hidden" id="editId" />
+        <div class="form-group">
+          <label>フレンド名 *</label>
+          <input type="text" id="inputName" placeholder="例: サブ垢1 / 〇〇さん" required />
+        </div>
+        <div class="form-group">
+          <label>メモ（ランク差・周回場所など）</label>
+          <input type="text" id="inputMemo" placeholder="例: ランク差325以上 / 闇時2" />
+        </div>
+        <div class="form-group">
+          <label>現在の達成回数（1周20回のうち: 0〜19）</label>
+          <input type="number" id="inputStep" inputmode="numeric" min="0" max="19" value="0" required />
+        </div>
+        <div class="modal-btns">
+          <button type="button" class="btn-danger" id="deleteFriendBtn" style="display:none;">削除</button>
+          <button type="button" class="btn-sec" id="cancelModal">閉じる</button>
+          <button type="submit" class="btn-pri">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- アカウント追加・編集モーダル -->
+  <div class="modal-backdrop" id="accModalBackdrop">
+    <div class="modal">
+      <h2 id="accModalTitle">アカウントを追加</h2>
+      <form id="accForm">
+        <input type="hidden" id="editAccId" />
+        <div class="form-group">
+          <label>アカウント名 *</label>
+          <input type="text" id="inputAccName" placeholder="例: メイン / サブ1 / 端末B" required />
+        </div>
+        <div class="modal-btns">
+          <button type="button" class="btn-danger" id="deleteAccBtn" style="display:none;">削除</button>
+          <button type="button" class="btn-sec" id="cancelAccModal">閉じる</button>
+          <button type="submit" class="btn-pri">保存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const REWARDS = [
+      "レッドオクケンチー×3", "ブルーオクケンチー×3", "獣神竜・紅×1", "グリーンオクケンチー×3", "スタミナミン×1",
+      "ライトオクケンチー×3", "獣神竜・蒼×1", "オクケンチー×3", "レッドオクケンチー×3", "★オーブ引換券×1",
+      "獣神竜・碧×1", "ブルーオクケンチー×3", "グリーンオクケンチー×3", "獣神竜・光×1", "降神玉×1",
+      "ライトオクケンチー×3", "オクケンチー×3", "獣神竜・闇×1", "グリーンオクケンチー×3", "★オーブ引換券×1"
+    ];
+
+    const STORAGE_KEY_V1 = "monst_kizuna_tracker_v1";
+    const STORAGE_KEY_V2 = "monst_kizuna_tracker_v2";
+
+    let state = loadState();
+    let filterTodo = false;
+    let sortNear = false;
+
+    function getLocalToday() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function getCurrentMonth() {
+      return getLocalToday().slice(0, 7);
+    }
+
+    function loadState() {
+      try {
+        const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
+        if (rawV2) {
+          const parsed = JSON.parse(rawV2);
+          if (parsed && Array.isArray(parsed.accounts) && parsed.accounts.length > 0) {
+            return parsed;
+          }
+        }
+        const rawV1 = localStorage.getItem(STORAGE_KEY_V1);
+        if (rawV1) {
+          const v1 = JSON.parse(rawV1);
+          const migrated = {
+            activeAccountId: "acc_default",
+            accounts: [{
+              id: "acc_default",
+              name: "メイン",
+              friends: Array.isArray(v1.friends) ? v1.friends : [],
+              monthlyTickets: v1.monthlyTickets || {}
+            }]
+          };
+          localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(migrated));
+          return migrated;
+        }
+      } catch (e) {}
+
+      return {
+        activeAccountId: "acc_default",
+        accounts: [{
+          id: "acc_default",
+          name: "メイン",
+          friends: [],
+          monthlyTickets: {}
+        }]
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state));
+    }
+
+    function getActiveAccount() {
+      return state.accounts.find(a => a.id === state.activeAccountId) || state.accounts[0];
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2500);
+    }
+
+    function getRemainingToOrb(step) {
+      return 10 - (step % 10);
+    }
+
+    function renderAccountBar(today) {
+      const bar = document.getElementById("accountBar");
+      const activeAcc = getActiveAccount();
+
+      const tabsHtml = state.accounts.map(acc => {
+        const isActive = acc.id === activeAcc.id;
+        const total = acc.friends.length;
+        const remainToday = acc.friends.filter(f => f.lastDoneDate !== today).length;
+
+        let badge = "";
+        if (total > 0) {
+          badge = remainToday === 0
+            ? `<span class="acc-badge done">✓</span>`
+            : `<span class="acc-badge">残${remainToday}</span>`;
+        }
+
+        return `
+          <button class="acc-tab ${isActive ? "active" : ""}" data-acc-action="select" data-acc-id="${acc.id}">
+            ${escapeHtml(acc.name)}${badge}
+          </button>
+        `;
+      }).join("");
+
+      bar.innerHTML = `
+        ${tabsHtml}
+        <button class="acc-icon-btn" data-acc-action="add">＋ 垢追加</button>
+        <button class="acc-icon-btn" data-acc-action="edit">⚙ 垢編集</button>
+      `;
+    }
+
+    function render() {
+      const today = getLocalToday();
+      const month = getCurrentMonth();
+      const acc = getActiveAccount();
+
+      document.getElementById("todayLabel").textContent = `${today}（0時更新）`;
+      renderAccountBar(today);
+
+      const total = acc.friends.length;
+      const doneCount = acc.friends.filter(f => f.lastDoneDate === today).length;
+      const remainPeople = total - doneCount;
+
+      document.getElementById("todayProgressLabel").textContent = `${acc.name}：今日の達成`;
+      document.getElementById("todayProgress").textContent = `${doneCount} / ${total}人`;
+      document.getElementById("todayRemainText").textContent = total === 0
+        ? "フレンド未登録"
+        : (remainPeople === 0 ? "すべて完了 ✓" : `残り ${remainPeople}人`);
+
+      const tickets = acc.monthlyTickets[month] || 0;
+      document.getElementById("monthlyTickets").textContent = `${tickets}枚`;
+      document.getElementById("monthlyOrbText").textContent = `オーブ ${tickets * 5}個分`;
+
+      let list = [...acc.friends];
+      if (filterTodo) {
+        list = list.filter(f => f.lastDoneDate !== today);
+      }
+      if (sortNear) {
+        list.sort((a, b) => getRemainingToOrb(a.step) - getRemainingToOrb(b.step));
+      }
+
+      const container = document.getElementById("friendList");
+      if (list.length === 0) {
+        container.innerHTML = `<div class="empty">${
+          total === 0
+            ? `「${escapeHtml(acc.name)}」にフレンドがいません。<br>右下の「＋ フレンド追加」から登録できます。`
+            : `「${escapeHtml(acc.name)}」の今日の絆は全員完了です！`
+        }</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(f => {
+        const isDone = f.lastDoneDate === today;
+        const stepIn10 = f.step % 10;
+        const remain = 10 - stepIn10;
+        const nextReward = REWARDS[f.step];
+
+        let segments = "";
+        for (let i = 0; i < 10; i++) {
+          if (i < stepIn10) segments += `<div class="bar-seg filled"></div>`;
+          else if (i === 9) segments += `<div class="bar-seg next-orb"></div>`;
+          else segments += `<div class="bar-seg"></div>`;
+        }
+
+        return `
+          <div class="friend-card ${isDone ? "done" : ""}" data-id="${f.id}">
+            <div class="card-top">
+              <div class="friend-info">
+                <div class="friend-name">${escapeHtml(f.name)}</div>
+                ${f.memo ? `<div class="friend-memo">${escapeHtml(f.memo)}</div>` : ""}
+              </div>
+              <button class="tap-btn" data-action="toggle">
+                ${isDone ? "✓ 完了" : "今日貯めた！"}
+              </button>
+            </div>
+            <div class="progress-header">
+              <span class="remain-highlight">引換券まで あと ${remain} 回</span>
+              <span class="step-count">${stepIn10} / 10（累計${f.step}/20）</span>
+            </div>
+            <div class="bar-bg">${segments}</div>
+            <div class="card-footer">
+              <span class="next-reward-text">次: ${escapeHtml(nextReward)}</span>
+              <button class="edit-pill-btn" data-action="edit">編集</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("accountBar").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const action = btn.dataset.accAction;
+      if (action === "select") {
+        state.activeAccountId = btn.dataset.accId;
+        saveState();
+        render();
+      } else if (action === "add") {
+        openAccModal(null);
+      } else if (action === "edit") {
+        openAccModal(getActiveAccount());
+      }
+    });
+
+    document.getElementById("friendList").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const card = btn.closest(".friend-card");
+      const id = card.dataset.id;
+      const acc = getActiveAccount();
+      const friend = acc.friends.find(f => f.id === id);
+      if (!friend) return;
+
+      const action = btn.dataset.action;
+      const today = getLocalToday();
+      const month = getCurrentMonth();
+
+      if (action === "toggle") {
+        if (friend.lastDoneDate === today) {
+          if (friend.step === 0 || friend.step === 10) {
+            acc.monthlyTickets[month] = Math.max(0, (acc.monthlyTickets[month] || 0) - 1);
+          }
+          friend.step = (friend.step - 1 + 20) % 20;
+          friend.lastDoneDate = friend.prevDoneDate || null;
+          showToast(`${friend.name} の記録を取り消しました`);
+        } else {
+          friend.prevDoneDate = friend.lastDoneDate || null;
+          friend.lastDoneDate = today;
+          const achievedReward = REWARDS[friend.step];
+          friend.step = (friend.step + 1) % 20;
+
+          if (friend.step === 10 || friend.step === 0) {
+            acc.monthlyTickets[month] = (acc.monthlyTickets[month] || 0) + 1;
+            showToast(`🎉 ${friend.name}: オーブ引換券を獲得！`);
+          } else {
+            showToast(`${friend.name}: ${achievedReward}`);
+          }
+        }
+        saveState();
+        render();
+      } else if (action === "edit") {
+        openModal(friend);
+      }
+    });
+
+    document.getElementById("filterAll").addEventListener("click", (e) => {
+      filterTodo = false;
+      e.target.classList.add("active");
+      document.getElementById("filterTodo").classList.remove("active");
+      render();
+    });
+    document.getElementById("filterTodo").addEventListener("click", (e) => {
+      filterTodo = true;
+      e.target.classList.add("active");
+      document.getElementById("filterAll").classList.remove("active");
+      render();
+    });
+    document.getElementById("sortNear").addEventListener("click", (e) => {
+      sortNear = !sortNear;
+      e.target.classList.toggle("active", sortNear);
+      render();
+    });
+
+    const backdrop = document.getElementById("modalBackdrop");
+    function openModal(friend = null) {
+      document.getElementById("modalTitle").textContent = friend ? "フレンドを編集" : "フレンドを追加";
+      document.getElementById("editId").value = friend ? friend.id : "";
+      document.getElementById("inputName").value = friend ? friend.name : "";
+      document.getElementById("inputMemo").value = friend ? friend.memo : "";
+      document.getElementById("inputStep").value = friend ? friend.step : 0;
+      document.getElementById("deleteFriendBtn").style.display = friend ? "inline-block" : "none";
+      backdrop.classList.add("open");
+    }
+    document.getElementById("openAddModal").addEventListener("click", () => openModal());
+    document.getElementById("cancelModal").addEventListener("click", () => backdrop.classList.remove("open"));
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) backdrop.classList.remove("open");
+    });
+
+    document.getElementById("friendForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const acc = getActiveAccount();
+      const id = document.getElementById("editId").value;
+      const name = document.getElementById("inputName").value.trim();
+      const memo = document.getElementById("inputMemo").value.trim();
+      const step = Math.max(0, Math.min(19, parseInt(document.getElementById("inputStep").value, 10) || 0));
+
+      if (id) {
+        const f = acc.friends.find(x => x.id === id);
+        if (f) { f.name = name; f.memo = memo; f.step = step; }
+      } else {
+        acc.friends.push({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          name, memo, step, lastDoneDate: null, prevDoneDate: null
+        });
+      }
+      saveState();
+      backdrop.classList.remove("open");
+      render();
+    });
+
+    document.getElementById("deleteFriendBtn").addEventListener("click", () => {
+      const acc = getActiveAccount();
+      const id = document.getElementById("editId").value;
+      const f = acc.friends.find(x => x.id === id);
+      if (!f) return;
+      if (confirm(`「${f.name}」を削除しますか？`)) {
+        acc.friends = acc.friends.filter(x => x.id !== id);
+        saveState();
+        backdrop.classList.remove("open");
+        render();
+      }
+    });
+
+    const accBackdrop = document.getElementById("accModalBackdrop");
+    function openAccModal(acc = null) {
+      document.getElementById("accModalTitle").textContent = acc ? "アカウントを編集" : "アカウントを追加";
+      document.getElementById("editAccId").value = acc ? acc.id : "";
+      document.getElementById("inputAccName").value = acc ? acc.name : "";
+      const delBtn = document.getElementById("deleteAccBtn");
+      delBtn.style.display = (acc && state.accounts.length > 1) ? "inline-block" : "none";
+      accBackdrop.classList.add("open");
+    }
+    document.getElementById("cancelAccModal").addEventListener("click", () => accBackdrop.classList.remove("open"));
+    accBackdrop.addEventListener("click", (e) => {
+      if (e.target === accBackdrop) accBackdrop.classList.remove("open");
+    });
+
+    document.getElementById("accForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("editAccId").value;
+      const name = document.getElementById("inputAccName").value.trim();
+      if (!name) return;
+
+      if (id) {
+        const acc = state.accounts.find(a => a.id === id);
+        if (acc) acc.name = name;
+      } else {
+        const newId = "acc_" + Date.now().toString(36);
+        state.accounts.push({
+          id: newId,
+          name,
+          friends: [],
+          monthlyTickets: {}
+        });
+        state.activeAccountId = newId;
+      }
+      saveState();
+      accBackdrop.classList.remove("open");
+      render();
+    });
+
+    document.getElementById("deleteAccBtn").addEventListener("click", () => {
+      const id = document.getElementById("editAccId").value;
+      if (state.accounts.length <= 1) return;
+      const acc = state.accounts.find(a => a.id === id);
+      if (!acc) return;
+      if (confirm(`アカウント「${acc.name}」と登録されたフレンドをすべて削除しますか？`)) {
+        state.accounts = state.accounts.filter(a => a.id !== id);
+        state.activeAccountId = state.accounts[0].id;
+        saveState();
+        accBackdrop.classList.remove("open");
+        render();
+      }
+    });
+
+    window.addEventListener("focus", render);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) render();
+    });
+    setInterval(render, 60000);
+    render();
+  </script>
+</body>
+</html>
