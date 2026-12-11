@@ -108,7 +108,7 @@
       min-height: 38px;
     }
 
-    /* サマリー（コンパクト＆見やすい2列） */
+    /* サマリー */
     .summary {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -142,12 +142,12 @@
     .gold-text { color: var(--gold); }
     .green-text { color: var(--green); }
 
-    /* フィルタ（均等3ボタン） */
+    /* フィルタ */
     .controls {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .chip-btn {
       background: var(--surface);
@@ -166,13 +166,13 @@
       border-color: var(--blue);
     }
 
-    /* フレンドカード */
-    .friend-list { display: flex; flex-direction: column; gap: 10px; }
+    /* フレンドカード（コンパクト調整済み） */
+    .friend-list { display: flex; flex-direction: column; gap: 7px; }
     .friend-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 13px 14px;
+      border-radius: 13px;
+      padding: 9px 12px;
       transition: background 0.18s, border-color 0.18s;
     }
     .friend-card.done {
@@ -183,41 +183,42 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
+      gap: 8px;
+      margin-bottom: 6px;
     }
     .friend-info { min-width: 0; flex: 1; }
     .friend-name {
-      font-size: 1.08rem;
+      font-size: 0.98rem;
       font-weight: 800;
+      line-height: 1.3;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .friend-memo {
-      font-size: 0.78rem;
+      font-size: 0.71rem;
       color: var(--muted);
-      margin-top: 2px;
+      margin-top: 1px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    /* 親指で押しやすいワンタップボタン */
+    /* ワンタップボタン（コンパクト版） */
     .tap-btn {
       flex-shrink: 0;
-      min-width: 110px;
-      min-height: 46px;
-      padding: 10px 14px;
-      border-radius: 12px;
+      min-width: 96px;
+      min-height: 36px;
+      padding: 7px 11px;
+      border-radius: 10px;
       font-weight: 800;
-      font-size: 0.92rem;
+      font-size: 0.84rem;
       border: none;
       cursor: pointer;
       transition: transform 0.08s;
       background: var(--blue);
       color: #fff;
-      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+      box-shadow: 0 2px 6px rgba(59, 130, 246, 0.28);
     }
     .tap-btn:active { transform: scale(0.95); }
     .friend-card.done .tap-btn {
@@ -226,36 +227,36 @@
       box-shadow: none;
     }
 
-    /* 報酬までの進捗エリア */
+    /* 報酬までの進捗エリア（コンパクト版） */
     .progress-header {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
     .remain-highlight {
-      font-size: 0.9rem;
+      font-size: 0.81rem;
       font-weight: 800;
       color: var(--gold);
     }
     .step-count {
-      font-size: 0.8rem;
+      font-size: 0.72rem;
       color: var(--muted);
       font-weight: 600;
     }
     .bar-bg {
-      height: 11px;
+      height: 8px;
       background: var(--bg);
       border-radius: 999px;
       overflow: hidden;
       display: flex;
-      gap: 3px;
-      padding: 2px;
+      gap: 2px;
+      padding: 1.5px;
     }
     .bar-seg {
       flex: 1;
       background: #2b3a55;
-      border-radius: 3px;
+      border-radius: 2px;
     }
     .bar-seg.filled { background: var(--green); }
     .bar-seg.next-orb { background: var(--gold); opacity: 0.4; }
@@ -264,8 +265,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-top: 9px;
-      font-size: 0.76rem;
+      margin-top: 6px;
+      font-size: 0.71rem;
       color: var(--muted);
       gap: 8px;
     }
@@ -279,13 +280,13 @@
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid var(--border);
       color: var(--muted);
-      border-radius: 8px;
-      padding: 4px 10px;
-      font-size: 0.75rem;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.7rem;
       cursor: pointer;
     }
 
-    /* 右下フローティング追加ボタン（親指圏内） */
+    /* 右下フローティング追加ボタン */
     .fab-add {
       position: fixed;
       right: 16px;
@@ -326,7 +327,6 @@
     .modal h2 { font-size: 1.08rem; margin-bottom: 14px; }
     .form-group { margin-bottom: 14px; }
     .form-group label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; }
-    /* 16pxにしてiOSの入力時自動ズームを防止 */
     .form-group input {
       width: 100%;
       padding: 11px 12px;
@@ -367,7 +367,7 @@
       margin-right: auto;
     }
 
-    /* トースト通知（FABの上に表示） */
+    /* トースト通知 */
     .toast {
       position: fixed;
       bottom: calc(80px + env(safe-area-inset-bottom));
